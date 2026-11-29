@@ -31,24 +31,32 @@ if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), joi
 // scorer would refuse (more than 4 screenshots or one over 256 KiB; more than 993 files in game/ or 48 MiB of game
 // files, in all, or a path under game/ over 1000 bytes: game/ counts beside /output's own 1000-entry cap, its
 // screenshots/ and dossier.json).
-const caps: DossierCaps = {
-  text_max_bytes: 163840,
-  screenshots: { max: 4, max_bytes: 262144 },
-  game_max_files: 993,
-  game_max_bytes: 50331648,
-  game_path_max_bytes: 1000,
-};
-try {
-  writeFileSync(
-    join(out, 'dossier.json'),
-    buildDossier(out, caps),
-  );
-} catch (err) {
-  if (!(err instanceof DossierError)) throw err;
-  // buildDossier stops at its first refusal; print every one, each path with the cap it is over, and exit 1. The
-  // grader keeps a run's output from you, so a local run (above) is where you read this before you submit.
-  console.error(refusalReport(out, 'game', caps, err));
-  process.exitCode = 1;
+function dossierCaps(): DossierCaps {
+  return {
+    text_max_bytes: 163840,
+    screenshots: { max: 4, max_bytes: 262144 },
+    game_max_files: 993,
+    game_max_bytes: 50331648,
+    game_path_max_bytes: 1000,
+  };
+}
+const caps: DossierCaps = dossierCaps();
+writeDossier(out, caps);
+
+/** Write dossier.json into `outDir`, or report every refusal and mark the run failed. */
+function writeDossier(outDir: string, caps: DossierCaps): void {
+  try {
+    writeFileSync(
+      join(outDir, 'dossier.json'),
+      buildDossier(outDir, caps),
+    );
+  } catch (err) {
+    if (!(err instanceof DossierError)) throw err;
+    // buildDossier stops at its first refusal; print every one, each path with the cap it is over, and exit 1. The
+    // grader keeps a run's output from you, so a local run (above) is where you read this before you submit.
+    console.error(refusalReport(outDir, 'game', caps, err));
+    process.exitCode = 1;
+  }
 }
 
 // ---- dossier refusals: this block is the same in every make.fun game and app kit's main.ts ----
